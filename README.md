@@ -56,3 +56,54 @@ The number of harmonics, $K$, is selected by inspecting the periodogram. The mod
 ### Example: Periodogram
 
 The following simulation contains eight periodic components with different frequencies, amplitudes and phases, together with a linear trend and Gaussian noise.
+
+<img width="661" height="592" alt="image" src="https://github.com/user-attachments/assets/f8150ecc-892c-4f21-b8b1-926010b53e6c" />
+*Figure 1. Periodogram of the simulated time series. Red dashed lines indicate the frequencies used to generate the seasonal components.*
+# 3. Harmonic Reconstruction
+
+The seasonal component is represented as a sum of sine and cosine functions:
+
+```math
+S_t =
+\sum_{k=1}^{K}
+\left[
+a_k \sin(2\pi f_k t)
++
+b_k \cos(2\pi f_k t)
+\right]
+```
+
+The coefficients are estimated using linear regression, with optional ridge regularization.
+
+The deseasonalized component is calculated as:
+
+```math
+R_t = y_t - S_t
+```
+
+Each harmonic can be inspected separately, allowing the contribution of individual frequencies to be examined.
+
+### Decomposition Report
+
+The `report_fourier()` function produces four visualizations:
+
+- **Original series** — the observed training sample.
+- **Total Fourier seasonality** — the aggregate reconstructed periodic component.
+- **Deseasonalized series** — the original signal after removing the estimated seasonal component.
+- **Individual Fourier harmonics** — the contribution of each selected frequency.
+<img width="1815" height="743" alt="image" src="https://github.com/user-attachments/assets/7ab3ef47-3755-4bc4-9598-09df626a4edd" />
+*Figure 2. Fourier decomposition of the simulated signal. The vertical dotted line separates the training sample from the extrapolation horizon.*
+
+# 4. Seasonal Extrapolation
+
+After estimating the harmonic coefficients, the selected Fourier components can be extrapolated beyond the training sample.
+
+For a forecast horizon $h$, the model evaluates the same harmonic functions at future time points.
+
+The resulting forecast represents the extrapolated seasonal component, rather than a complete forecast of the original series.
+
+An important distinction is that the deseasonalized component retains the underlying trend and unexplained variation.
+
+---
+
+
