@@ -106,4 +106,197 @@ An important distinction is that the deseasonalized component retains the underl
 
 ---
 
+# 5. Joint Spline-Fourier Model
+
+The second component combines Fourier seasonality with nonlinear regression based on cubic B-splines.
+
+The objective is to approximate complex relationships between a response variable and multiple explanatory variables while incorporating periodic structure into the same regression model.
+
+The model can be expressed as:
+
+```math
+y_t =
+\beta_0
++
+\sum_{j=1}^{p} g_j(x_{jt})
++
+S_t
++
+\varepsilon_t
+```
+
+where:
+
+- $\beta_0$ is the intercept;
+- $g_j(x_{jt})$ represents the nonlinear effect of the $j$-th explanatory variable;
+- $S_t$ is the Fourier seasonal component;
+- $\varepsilon_t$ is the residual component.
+
+Each nonlinear function is represented through a cubic B-spline expansion:
+
+```math
+g_j(x) =
+\sum_{m=1}^{M}
+\beta_{jm} B_{jm}(x)
+```
+
+The spline basis is constructed using the Cox–de Boor recursion.
+
+### Main Features
+
+- Cubic B-spline basis construction.
+- Multiple nonlinear explanatory variables.
+- Automatic ranking of dominant Fourier frequencies.
+- Optional seasonal component.
+- Separate ridge penalties for spline and Fourier coefficients.
+- Historical component decomposition.
+- Out-of-sample prediction using future explanatory variables.
+- Analytical prediction intervals.
+- Monte Carlo prediction intervals with Gaussian or kernel-based residual simulation.
+
+The joint model is intended as a flexible approximation framework for nonlinear and seasonal patterns.
+
+### Joint Model Visualization
+<img width="1880" height="958" alt="image" src="https://github.com/user-attachments/assets/b7df8f94-cb18-4874-a3c9-36bbc8803f8e" />
+*Figure 3. Joint Spline-Fourier model reconstruction and forecast. Replace this image with the actual output of `report_full()`.*
+
+---
+
+# 6. Usage
+
+The project currently provides R source files that can be loaded directly into an R session.
+
+### Dependencies
+
+The estimation routines primarily use base R functionality.
+
+Visualization functions require:
+
+```r
+install.packages(c("ggplot2", "gridExtra"))
+```
+
+### Fourier Decomposition
+
+Load the relevant functions:
+
+```r
+source("R/periodogram.R")
+source("R/fourier.R")
+source("R/fourier_report.R")
+```
+
+Fit the model and generate a seasonal extrapolation:
+
+```r
+fit <- fourier(y_train, K = 8)
+
+forecast <- predict_fourier(
+  model = fit,
+  h = 120
+)
+
+report_fourier(fit, forecast)
+```
+
+### Joint Spline-Fourier Model
+
+Load the joint model functions:
+
+```r
+source("R/periodogram.R")
+source("R/spline.R")
+source("R/predict.R")
+source("R/report.R")
+```
+
+Estimate the model:
+
+```r
+fit <- cubical_spline(
+  y = y,
+  X = X,
+  K = 5,
+  knots = 12,
+  seasonal = TRUE,
+  lambda_spline = 1,
+  lambda_fourier = 1
+)
+```
+
+Generate forecasts:
+
+```r
+forecast <- predict_cubical_spline(
+  model = fit,
+  X_new = X_future
+)
+
+historical <- decomposition(fit)
+future <- predict_decomposition(fit, forecast)
+
+report_full(historical, future)
+```
+
+The `X` matrix must contain historical observations followed by future explanatory-variable values.
+
+Complete simulation examples are available in the `examples/` directory.
+
+---
+
+# 7. Project Structure
+
+```text
+Spline-Fourier-Regression/
+│
+├── R/
+│   ├── matrix_utils.R
+│   ├── periodogram.R
+│   ├── fourier.R
+│   ├── fourier_report.R
+│   ├── spline.R
+│   ├── spline_report.R
+│   ├── predict.R
+│   └── report.R
+│
+├── examples/
+│   ├── fourier_decomposition.R
+│   └── spline_fourier_simulation.R
+│
+├── figures/
+│   ├── periodogram.png
+│   ├── fourier_decomposition.png
+│   └── joint_model.png
+│
+├── tests/
+│
+├── DESCRIPTION
+├── NAMESPACE
+├── LICENSE
+└── README.md
+```
+
+---
+
+# 8. Limitations and Further Development
+
+The project is an experimental framework and currently has several limitations:
+
+- The number of retained harmonics, $K$, is selected by the user.
+- Periodogram peaks may reflect trends or low-frequency dynamics rather than genuine seasonality.
+- Fourier extrapolation assumes that the selected periodic structure remains stable.
+- The Fourier-only decomposition does not explicitly model the trend.
+- Spline extrapolation outside the observed range of explanatory variables requires caution.
+- Model complexity and regularization parameters should be evaluated using out-of-sample validation.
+
+Further development may focus on improved frequency selection, more flexible trend modelling, additional regularization methods and systematic forecasting evaluation.
+
+---
+
+## Inspiration
+
+The project takes inspiration from the decomposable forecasting perspective of [Prophet](https://facebook.github.io/prophet/), while exploring a different technical approach based on spectral analysis, harmonic regression and cubic B-spline approximation.
+
+The main idea is to provide a flexible framework for decomposing and extrapolating time series with complex nonlinear and seasonal structure.
+
 
