@@ -1,45 +1,80 @@
-# Spline-Fourier-Regression
-Flexible extrapolator, inspired by PROPHET.
+Spline-Fourier Regression
 
-A lightweight forecasting and signal extraction framework written entirely in base R.
-The model combines:
+A flexible framework for nonlinear time-series decomposition and extrapolation in R
 
-- Cubic B-spline regression
-- Automatic Fourier seasonality detection
-- Ridge regularization
-- Exogenous regressors
+Spline-Fourier Regression is an experimental R project exploring a flexible approach to time-series modelling through spectral analysis, harmonic decomposition, and nonlinear regression.
 
-The goal is to provide a highly flexible non-linear forecasting model capable of approximating arbitrary smooth relationships while automatically extracting dominant seasonal patterns. Should be used NOT for interpretability, but rather for fitting and exprapolating time series with hard non-linear structure with different regimes.
+The project was inspired by the component-based forecasting perspective of Meta's Prophet. Instead of reproducing Prophet's model, it explores an alternative framework built around two complementary tools:
 
-## Motivation
+Fourier decomposition for identifying and extrapolating periodic structures.
 
-Classical linear regression often fails to capture non-linear effects. ARIMA-type models assume a specific stochastic structure. However, some time series (aspecially related to demand or product-driven) either have no reliable hypothesis of stochastic structure, or obvious solution could be very complicated computationaly. 
-This project aims to build a general-purpose regression framework that:
+Cubic B-spline regression for approximating complex nonlinear relationships.
 
-- Learns arbitrary smooth effects of explanatory variables.
-- Automatically extracts dominant seasonal frequencies.
-- Supports exogenous variables.
-- Uses regularization to prevent overfitting.
+These methods can be used independently or combined into a joint Spline-Fourier regression model.
 
-## Mathematical Formulation
-The model is basically
+1. Fourier Decomposition
 
-<img width="679" height="83" alt="image" src="https://github.com/user-attachments/assets/92d7336c-9970-4cc1-a934-90328a40ce37" />
+The first part of the project focuses on extracting periodic components from a time series using the periodogram and Fourier harmonics.
 
-Each explanatory variable is transformed into a cubic B-spline basis (polynomial function, 3. degree). This allows the model to learn highly non-linear relationships while preserving smoothness. 
+The general workflow is:
 
-Seasonality is extracted through the periodogram. The frequencies corresponding to the largest spectral peaks are selected. This allows automatic discovery of seasonal patterns without specifying their periods manually. 
+Estimate and inspect the periodogram.
 
-o reduce overfitting, separate ridge penalties are applied for spline and fourier coefficients. 
+Identify dominant spectral peaks.
 
-## Simulations and visualisation
+Choose the number of harmonics (K).
 
-To evaluate proposed framework, several synthetic datasets were generated containing nonlinear trend dynamics, multiple seasonal components, exogenous effects, and additive Gaussian noise(more in R folder). The objective was to assess whether the model could simultaneously recover smooth nonlinear structure and automatically identify periodic patterns through spectral analysis.
+Estimate Fourier coefficients.
 
-<img width="400" height="400" alt="image" src="https://github.com/user-attachments/assets/725dbe89-6441-4f0c-916f-06322a6586fd" /> <img width="400" height="400" alt="image" src="https://github.com/user-attachments/assets/4556ad94-bdc3-468d-958d-86da0e6ba9f5" />
+Reconstruct individual harmonic components and aggregate seasonality.
 
-<img width="400" height="400" alt="image" src="https://github.com/user-attachments/assets/3d0b4bc0-94d9-40a1-8061-63b575081e8a" /> <img width="400" height="400" alt="image" src="https://github.com/user-attachments/assets/205c0d62-916f-4b40-89cb-5f8469c516f3" /> 
+Extrapolate the extracted seasonal structure.
 
+Spectral analysis
+
+The periodogram is used to examine how the signal's power is distributed across frequencies.
+
+For a series (y_t), the periodogram is defined as
+
+[
+I(f_j)=\frac{1}{n}\left|
+\sum_{t=0}^{n-1}y_t e^{-2\pi i f_jt}
+\right|^2.
+]
+
+Dominant peaks indicate frequencies that account for a substantial part of the signal's periodic structure.
+
+
+
+Figure 1. Periodogram of a simulated time series. The red dashed lines indicate the known frequencies used to generate the synthetic seasonal components.
+
+The number of harmonics (K) is selected by inspecting the periodogram. The implementation then automatically retains the (K) frequencies with the highest spectral power.
+
+Harmonic reconstruction
+
+The seasonal component is represented as a sum of sine and cosine functions:
+
+[
+S_t =
+\sum_{k=1}^{K}
+\left[
+a_k\sin(2\pi f_kt)
++
+b_k\cos(2\pi f_kt)
+\right].
+]
+
+The remaining component is calculated as
+
+[
+R_t=y_t-S_t.
+]
+
+The coefficients are estimated through linear regression, with optional ridge regularization.
+
+Example: Multiple seasonal frequencies
+
+The following simulation generates a signal containing eight seasonal components with different periods, amplitudes, and phases, together with a linear trend and Gaussian noise.
 
 
 Several spectral peaks can be observed, indicating that a significant part of the signal is concentrated within a relatively small number of frequencies. This is precisely the situation for which fourier-based decomposition is most effective. Rather than requiring the user to manually specify seasonal periods, the model identifies dominant frequencies directly from the data and incorporates them into the regression through sine and cosine basis functions. The fitted series demonstrates that the model successfully captures both the long-run trend and the cyclical behavior of the signal.
